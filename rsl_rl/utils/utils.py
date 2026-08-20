@@ -59,6 +59,11 @@ def split_and_pad_trajectories(tensor, dones):
     # Extract the individual trajectories
     trajectories = torch.split(tensor.transpose(1, 0).flatten(0, 1),trajectory_lengths_list)
     padded_trajectories = torch.nn.utils.rnn.pad_sequence(trajectories)
+    # pad up to the full window length: when no trajectory spans the whole window,
+    # pad_sequence stops at the longest one and unpad_trajectories' grouping mismatches (IndexError)
+    if padded_trajectories.shape[0] < tensor.shape[0]:
+        pad = tensor.new_zeros(tensor.shape[0] - padded_trajectories.shape[0], *padded_trajectories.shape[1:])
+        padded_trajectories = torch.cat([padded_trajectories, pad], dim=0)
 
 
     trajectory_masks = trajectory_lengths > torch.arange(0, tensor.shape[0], device=tensor.device).unsqueeze(1)
